@@ -4875,8 +4875,8 @@ and customer address. Include units.',
 
   {
     'key'         => 'census_year',
-    'section'     => 'UI',
-    'description' => 'The year to use in census tract lookups.<br>NOTE: which year you choose varies depending on which censustract source you are using.  When using the default (ffiec) you need to select 2012 for Year 2010 Census tract codes and a selection of 2011 for Year 2000 Census tract codes.  When using FCC or U.S. Census Bureau you must choose 2020 or 2010.  Use the freeside-censustract-update tool if exisiting customers need to be changed.',
+    'section'     => 'deprecated',
+    'description' => 'Deprecated.  Used to control the year used for census lookups.  2020 census data is now the default.  Use the freeside-censustract-update tool if exisitng customers need to be changed.  See the <a href ="#census_legacy">census_legacy</a> configuration option if you need old census data to re-file pre-2022 FCC 477 reports.',
     'type'        => 'select',
     'select_enum' => [ qw( 2020 2012 2010 ) ],
   },
@@ -4900,6 +4900,18 @@ and customer address. Include units.',
     'select_hash' => [ '' => '',
                        '11' => '11 digits, Ex: 410170007.02',
                        '15' => '15 digits, Ex: 410170007021064',
+                     ],
+  },
+
+  {
+    'key'         => 'census_legacy',
+    'section'     => 'UI',
+    'description' => 'Use old census data (and source).  Should only be needed if re-filing pre-2022 FCC 477 reports.',
+    'type'        => 'select',
+    'select_hash' => [ '' => 'Disabled (2020)',
+                       '2015' => '2015',
+                       '2016' => '2016',
+                       '2017' => '2017',
                      ],
   },
 
@@ -5508,6 +5520,14 @@ and customer address. Include units.',
     'description' => 'Use the freeside-cdrrewrited daemon to prevent billing CDRs with a src, dst and calldate identical to an existing CDR',
     'type'        => 'checkbox',
   },
+
+  {
+    'key'         => 'cdr-skip_duplicate_rewrite-sipcallid',
+    'section'     => 'telephony',
+    'description' => 'Use the freeside-cdrrewrited daemon to prevent billing CDRs with a sipcallid identical to an existing CDR',
+    'type'        => 'checkbox',
+  },
+
 
   {
     'key'         => 'cdr-charged_party_rewrite',
