@@ -38,6 +38,10 @@ Given a location hash (see L<FS::location_Mixin>) and a census map year,
 returns a census tract code (consisting of state, county, and tract 
 codes) or an error message.
 
+Data source: Federal Financial Institutions Examination Council
+
+Note: This is the old method for pre-2022 (census year 2020) reporting.
+
 =cut
 
 sub get_censustract_ffiec {
@@ -111,29 +115,36 @@ Given a location hash (see L<FS::location_Mixin>) and a census map year,
 returns a census tract code (consisting of state, county, tract, and block
 codes) or an error message.
 
+Data source: US Census Bureau
+
+This is the new method for 2022+ (census year 2020) reporting.
+
 =cut
 
 sub get_censustract_uscensus {
-  my $class = shift;
+  my $class    = shift;
   my $location = shift;
-  my $year  = shift;
-  $year ||= 2012;
+  my $year     = shift || 2020;
 
   if ( length($location->{country}) and uc($location->{country}) ne 'US' ) {
     return '';
   }
 
   warn Dumper($location, $year) if $DEBUG;
+
   my $url = 'https://geocoding.geo.census.gov/geocoder/geographies/address?';
 
+  my $address1 = $location->{address1};
+  $address1 =~ s/(apt|ste|suite|unit)[\s\d]\w*\s*$//i;
+
   my $query_hash = {
-                 street     => "$location->{address1}",
-                 city       => "$location->{city}",
-                 state      => "$location->{state}",
-                 benchmark  => "Public_AR_Current",
-                 vintage    => "Census".$year."_Current",
-                 format     => "json"
-                 };
+                     street     => $address1,
+                     city       => $location->{city},
+                     state      => $location->{state},
+                     benchmark  => 'Public_AR_Current',
+                     vintage    => 'Census'.$year.'_Current',
+                     format     => 'json',
+                   };
 
   my $full_url = URI->new($url);
   $full_url->query_form($query_hash);
@@ -146,7 +157,7 @@ sub get_censustract_uscensus {
   warn $res->as_string if $DEBUG > 2;
 
   if (!$res->is_success) {
-    die "Census tract lookup error: ".$res->message;
+    die 'Census tract lookup error: '.$res->message;
   }
 
   local $@;
@@ -155,9 +166,11 @@ sub get_censustract_uscensus {
 
   warn Dumper($content) if $DEBUG;
 
-  if ( $content->{result}->{addressMatches} ) {
+  my $addressMatches_ref = $content->{result}->{addressMatches};
 
-    my $tract = $content->{result}->{addressMatches}[0]->{geographies}->{'Census Blocks'}[0]->{GEOID};
+  if ( $addressMatches_ref && scalar @{$addressMatches_ref} ) {
+
+    my $tract = $addressMatches_ref->[0]->{geographies}->{'Census Blocks'}[0]->{GEOID};
     return $tract;
 
   } else {
@@ -167,11 +180,12 @@ sub get_censustract_uscensus {
     if ( $content->{errors} ) {
       $error = join("\n", $content->{errors});
     }
-    
+
     die "$error\n";
 
   }
 }
+
 
 #sub get_district_methods {
 #  ''         => '',
@@ -728,6 +742,7 @@ sub subloc_address2 {
   ($subloc, $addr2);
 }
 
+#is anyone still using this?
 sub standardize_melissa {
   my $class = shift;
   my $location = shift;
